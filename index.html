@@ -1,0 +1,2087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tampa Bay to Venice Holiday Guide · Dec 22–26, 2026</title>
+  <meta name="description" content="Interactive day-by-day holiday event maps for Tampa, Clearwater, Dunedin, Brandon, St. Petersburg, Sarasota, and Venice Beach (December 22–26, 2026)." />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #f0f4f9;
+      --navy: #0e2238;
+      --navy-2: #1a3654;
+      --text: #162436;
+      --muted: #5b6b7f;
+      --border: #dfe6ef;
+
+      /* Category palette */
+      --cat-lights: #6d4aff;
+      --cat-lights-bg: #f1edff;
+      --cat-fair: #d97706;
+      --cat-fair-bg: #fef3c7;
+      --cat-family: #0f8a5f;
+      --cat-family-bg: #e4f8f0;
+      --cat-show: #d93855;
+      --cat-show-bg: #ffe7ec;
+
+      --accent: #0f766e;
+      --gold: #e09f3e;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-sm: 0 2px 8px rgba(14, 34, 56, 0.06);
+      --shadow-md: 0 10px 28px rgba(14, 34, 56, 0.09);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hero Header */
+    .hero {
+      background: radial-gradient(circle at 12% 18%, rgba(224, 159, 62, 0.24), transparent 40%),
+                  radial-gradient(circle at 86% 22%, rgba(109, 74, 255, 0.25), transparent 44%),
+                  linear-gradient(135deg, #0b1b2d 0%, #133152 55%, #0f4c5c 100%);
+      color: #ffffff;
+      padding: 36px 20px 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 3.6vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 720px;
+      color: rgba(255, 255, 255, 0.85);
+      font-size: 15px;
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      background: rgba(255, 255, 255, 0.11);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 10px 14px;
+      min-width: 112px;
+      backdrop-filter: blur(6px);
+    }
+
+    .stat-pill .num {
+      font-size: 20px;
+      font-weight: 800;
+      display: block;
+      line-height: 1.1;
+    }
+
+    .stat-pill .lbl {
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.78);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    /* Sticky Top Navigation & Filters */
+    .sticky-bar {
+      position: sticky;
+      top: 0;
+      z-index: 900;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(14, 34, 56, 0.05);
+    }
+
+    .sticky-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .day-jumps {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .day-jumps::-webkit-scrollbar {
+      display: none;
+    }
+
+    .day-jump {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      color: var(--navy);
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+
+    .day-jump:hover,
+    .day-jump.active {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .day-jump .count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(14, 34, 56, 0.09);
+      color: var(--navy);
+    }
+
+    .day-jump:hover .count,
+    .day-jump.active .count {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--accent);
+      color: #ffffff;
+      border: none;
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .share-btn:hover {
+      background: #0b5e58;
+      transform: translateY(-1px);
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      justify-content: space-between;
+    }
+
+    .filter-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--navy-2);
+    }
+
+    .chip.selected {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    .chip .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .region-select {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      cursor: pointer;
+    }
+
+    /* Main Content */
+    .main {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 34px;
+    }
+
+    /* Day Section Card */
+    .day-section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+      scroll-margin-top: 130px;
+    }
+
+    .day-header {
+      padding: 20px 24px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 14px;
+      background: linear-gradient(180deg, #ffffff 0%, #f9fbfd 100%);
+    }
+
+    .day-title-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .date-box {
+      width: 58px;
+      height: 58px;
+      border-radius: 14px;
+      background: var(--navy);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 10px rgba(14, 34, 56, 0.16);
+    }
+
+    .date-box.eve {
+      background: linear-gradient(135deg, #8a2be2, #4a3aff);
+    }
+
+    .date-box.christmas {
+      background: linear-gradient(135deg, #c81e3b, #0f766e);
+    }
+
+    .date-box .mon {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+
+    .date-box .daynum {
+      font-size: 24px;
+      font-weight: 800;
+      line-height: 1.05;
+    }
+
+    .day-heading h2 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .day-tag {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      background: #e9f2ff;
+      color: #174ea6;
+    }
+
+    .day-tag.christmas {
+      background: #fde8ec;
+      color: #b91c1c;
+    }
+
+    .day-tag.eve {
+      background: #f1edff;
+      color: #5b21b6;
+    }
+
+    .day-subtitle {
+      margin: 4px 0 0;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .day-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+    }
+
+    .hl-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #fff7ed;
+      color: #9a3412;
+      border: 1px solid #fed7aa;
+    }
+
+    .map-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .zoom-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--navy-2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .zoom-btn:hover {
+      background: var(--navy);
+      color: #ffffff;
+      border-color: var(--navy);
+    }
+
+    /* Split Body: Map + Event List */
+    .day-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.92fr);
+      min-height: 530px;
+    }
+
+    .map-wrap {
+      position: relative;
+      border-right: 1px solid var(--border);
+      background: #e8eef5;
+      min-height: 530px;
+    }
+
+    .day-map {
+      width: 100%;
+      height: 100%;
+      min-height: 530px;
+      z-index: 1;
+    }
+
+    .map-hint {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 500;
+      background: rgba(14, 34, 56, 0.82);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      pointer-events: none;
+      backdrop-filter: blur(4px);
+    }
+
+    .map-count-badge {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 500;
+      background: rgba(255, 255, 255, 0.95);
+      color: var(--navy);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-sm);
+      pointer-events: none;
+    }
+
+    /* Event List Panel */
+    .events-panel {
+      display: flex;
+      flex-direction: column;
+      max-height: 560px;
+      background: #fbfcfe;
+    }
+
+    .events-panel-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      background: #ffffff;
+    }
+
+    .events-list {
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .event-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      position: relative;
+    }
+
+    .event-card:hover {
+      border-color: #9bb4ce;
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .event-card.active {
+      border-color: var(--navy);
+      box-shadow: 0 0 0 2px rgba(14, 34, 56, 0.14);
+      background: #f8fbff;
+    }
+
+    .event-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .event-name-wrap {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .pin-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .event-name {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--navy);
+      line-height: 1.25;
+    }
+
+    .cat-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cat-lights { background: var(--cat-lights-bg); color: var(--cat-lights); }
+    .cat-fair   { background: var(--cat-fair-bg); color: #b45309; }
+    .cat-family { background: var(--cat-family-bg); color: var(--cat-family); }
+    .cat-show   { background: var(--cat-show-bg); color: var(--cat-show); }
+
+    .event-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      margin: 5px 0 6px 30px;
+      font-weight: 600;
+    }
+
+    .event-desc {
+      margin: 0 0 8px 30px;
+      font-size: 12.8px;
+      color: #36475b;
+      line-height: 1.45;
+    }
+
+    .event-footer {
+      margin-left: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .date-note {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: #eef4fa;
+      color: var(--navy-2);
+    }
+
+    .date-note.urgent {
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .date-note.free {
+      background: #ecfdf5;
+      color: #047857;
+    }
+
+    .gmaps-link {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .gmaps-link:hover {
+      text-decoration: underline;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Custom Leaflet Pin */
+    .custom-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(-45deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(14, 34, 56, 0.35);
+      transition: transform 0.15s ease;
+    }
+
+    .custom-pin span {
+      transform: rotate(45deg);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      font-family: "Plus Jakarta Sans", sans-serif;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px !important;
+      box-shadow: 0 10px 28px rgba(14, 34, 56, 0.18) !important;
+      padding: 2px !important;
+    }
+
+    .leaflet-popup-content {
+      margin: 12px 14px !important;
+      font-family: "Plus Jakarta Sans", sans-serif !important;
+      max-width: 260px;
+    }
+
+    .popup-title {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: var(--navy);
+      margin: 0 0 4px;
+    }
+
+    .popup-city {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .popup-note {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #0f766e;
+      margin-bottom: 6px;
+    }
+
+    .popup-desc {
+      font-size: 12.2px;
+      color: #36475b;
+      margin: 0 0 8px;
+      line-height: 1.4;
+    }
+
+    .popup-link {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      color: #ffffff !important;
+      background: var(--navy);
+      padding: 5px 10px;
+      border-radius: 7px;
+      text-decoration: none;
+    }
+
+    /* Footer */
+    .footer {
+      max-width: 1360px;
+      margin: 0 auto 36px;
+      padding: 0 20px;
+    }
+
+    .footer-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .footer-card strong {
+      color: var(--navy);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      z-index: 2000;
+      background: var(--navy);
+      color: #ffffff;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.22s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 960px) {
+      .day-body {
+        grid-template-columns: 1fr;
+      }
+      .map-wrap {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        min-height: 380px;
+      }
+      .day-map {
+        min-height: 380px;
+      }
+      .events-panel {
+        max-height: 440px;
+      }
+      .day-section {
+        scroll-margin-top: 165px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div>
+        <div class="hero-badge">🎄 Florida Gulf Coast · Dec 22 – Dec 26, 2026</div>
+        <h1>Tampa Bay → Venice Holiday Events Map</h1>
+        <p>
+          Five separate interactive maps—one for each day—covering <strong>Tampa, Brandon, Plant City, Clearwater, Dunedin, Largo, St. Petersburg, Sarasota, Venice Beach</strong> &amp; surrounding gems. Scroll smoothly down the page or jump straight to any day.
+        </p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <span class="num">5</span>
+          <span class="lbl">Daily Maps</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num" id="stat-total-events">37</span>
+          <span class="lbl">Curated Stops</span>
+        </div>
+        <div class="stat-pill">
+          <span class="num">16+</span>
+          <span class="lbl">Cities Covered</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="sticky-bar" aria-label="Day navigation and filters">
+    <div class="sticky-inner">
+      <div class="nav-row">
+        <div class="day-jumps" id="day-jumps"></div>
+        <button class="share-btn" id="share-btn" type="button">🔗 Copy Share Link</button>
+      </div>
+      <div class="filters-row">
+        <div class="filter-group" id="cat-filters">
+          <span class="filter-label">Filter:</span>
+          <button class="chip selected" data-cat="all" type="button">All Events</button>
+          <button class="chip" data-cat="lights" type="button"><span class="dot" style="background:var(--cat-lights)"></span>Night &amp; Lights</button>
+          <button class="chip" data-cat="fair" type="button"><span class="dot" style="background:var(--cat-fair)"></span>Fairs &amp; Markets</button>
+          <button class="chip" data-cat="family" type="button"><span class="dot" style="background:var(--cat-family)"></span>Family Daytime</button>
+          <button class="chip" data-cat="show" type="button"><span class="dot" style="background:var(--cat-show)"></span>Shows &amp; Nightlife</button>
+          <button class="chip" data-cat="free" type="button">✨ Free Only</button>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Area:</span>
+          <select id="region-select" class="region-select" aria-label="Filter by region">
+            <option value="all">All Areas (Tampa → Venice)</option>
+            <option value="tampa">Tampa &amp; Downtown</option>
+            <option value="east">Brandon / Dover / Plant City / Apollo Beach</option>
+            <option value="clearwater">Clearwater / Dunedin / Largo / Tarpon</option>
+            <option value="stpete">St. Petersburg</option>
+            <option value="venice">Venice Beach / Sarasota / Bradenton</option>
+            <option value="north">Dade City / Wesley Chapel / Lakeland</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="main" id="days-container"></main>
+
+  <footer class="footer">
+    <div class="footer-card">
+      <div>
+        <strong>Holiday Planning Tips (Dec 22–26, 2026):</strong> Always confirm gate hours and book timed tickets ahead for Busch Gardens, ZooTampa, Enchant St. Pete, Selby Gardens, Snowcat Ridge, and Christmas Eve/Day dining.
+      </div>
+      <div>Click any event card to fly its day’s map straight to the pin, or click any pin for Google Maps directions.</div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast">Link copied to clipboard!</div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // =========================================================================
+    // 1. DAY DEFINITIONS (5 SEPARATE DATE-SPECIFIC MAPS)
+    // =========================================================================
+    const DAYS = [
+      {
+        id: "dec22",
+        shortLabel: "Tue Dec 22",
+        month: "DEC",
+        dayNum: "22",
+        fullTitle: "Tuesday, December 22, 2026",
+        tag: "Peak Holiday Week",
+        tagClass: "",
+        boxClass: "",
+        subtitle: "Everything is open! Big Tuesday exclusives include Lightning home hockey and Dade City's one-night-left Church Street Christmas.",
+        highlights: [
+          "🏒 Lightning vs. Blues (7 PM, Tampa)",
+          "🕯️ Church St Christmas (Final Night, Dade City)",
+          "🎅 Scuba Santa & Meet Santa (Clearwater)",
+          "🎬 It's a Wonderful Life (Tampa Theatre)"
+        ]
+      },
+      {
+        id: "dec23",
+        shortLabel: "Wed Dec 23",
+        month: "DEC",
+        dayNum: "23",
+        fullTitle: "Wednesday, December 23, 2026",
+        tag: "Pre-Eve Highlights",
+        tagClass: "",
+        boxClass: "",
+        subtitle: "Last night before Christmas Eve closures — prime evening for ZooTampa, Selby Gardens Lights in Bloom, and Clearwater Winter Wonderland.",
+        highlights: [
+          "❄️ Slava's Snowshow Opens (Straz Center)",
+          "🎄 Clearwater Winter Wonderland (Final Night)",
+          "🦁 ZooTampa Christmas in the Wild (Open!)",
+          "🌺 Selby Gardens Lights in Bloom (Open!)"
+        ]
+      },
+      {
+        id: "dec24",
+        shortLabel: "Thu Dec 24 · Eve",
+        month: "DEC",
+        dayNum: "24",
+        fullTitle: "Thursday, December 24, 2026",
+        tag: "Christmas Eve",
+        tagClass: "eve",
+        boxClass: "eve",
+        subtitle: "Final night for Plant City's Christmas Lane (closes 8 PM) and Scuba Santa (11 AM). Great day for beaches, manatees (until 3 PM), and evening light drives.",
+        highlights: [
+          "🎡 Christmas Lane Plant City (Final Night · 6–8 PM)",
+          "🤿 Scuba Santa Finale (11 AM, Clearwater)",
+          "🦭 Manatee Viewing Center (Open until 3 PM)",
+          "🚤 Pirate Water Taxi River of Lights"
+        ]
+      },
+      {
+        id: "dec25",
+        shortLabel: "Fri Dec 25 · Christmas",
+        month: "DEC",
+        dayNum: "25",
+        fullTitle: "Friday, December 25, 2026",
+        tag: "Christmas Day",
+        tagClass: "christmas",
+        boxClass: "christmas",
+        subtitle: "Filtered to what's actually OPEN on Christmas Day: Gulf beaches, state parks, Busch Gardens, waterfront walks, and evening light displays.",
+        highlights: [
+          "🎢 Busch Gardens Christmas Town (Open)",
+          "🏖️ Clearwater, Honeymoon Island & Venice Beaches",
+          "✨ Largo Central Park & Botanical Gardens Lights",
+          "🚗 Festival of Lights & Neighborhood Light Tours"
+        ]
+      },
+      {
+        id: "dec26",
+        shortLabel: "Sat Dec 26",
+        month: "DEC",
+        dayNum: "26",
+        fullTitle: "Saturday, December 26, 2026",
+        tag: "Post-Christmas Saturday",
+        tagClass: "",
+        boxClass: "",
+        subtitle: "Everything reopens for a huge Saturday! Catch Enchant St. Pete & Festival of Lights before they wrap up Dec 27, plus Saturday shows and ZooTampa.",
+        highlights: [
+          "🧊 Enchant St. Pete (Final Weekend!)",
+          "🦁 ZooTampa & Selby Gardens Reopen",
+          "🎭 Slava's Snowshow & Drag Queen Christmas",
+          "🎡 Festival of Lights Dover (Final Weekend!)"
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. CURATED EVENTS DATABASE (VERIFIED COORDS & DATE-SPECIFIC SCHEDULES)
+    // =========================================================================
+    const EVENTS = [
+      // --- TAMPA ---
+      {
+        id: "busch-gardens",
+        name: "Christmas Town at Busch Gardens",
+        city: "Tampa",
+        region: "tampa",
+        category: "lights",
+        free: false,
+        lat: 28.0373,
+        lng: -82.4194,
+        address: "10165 McKinley Dr, Tampa, FL",
+        cost: "Park Admission",
+        desc: "Millions of twinkling lights, night roller coasters, Lights of Wonder drone show, Christmas on Ice, A Very Merry Cirque, Rudolph & Santa, and seasonal food cabins.",
+        days: {
+          dec22: { note: "Open daily · Lights at dusk", urgent: false },
+          dec23: { note: "Open daily · Lights at dusk", urgent: false },
+          dec24: { note: "Open Christmas Eve · Check hours", urgent: false },
+          dec25: { note: "Open Christmas Day · Pre-book tickets", urgent: false },
+          dec26: { note: "Open Saturday · Peak crowds, arrive early", urgent: false }
+        }
+      },
+      {
+        id: "zootampa",
+        name: "Christmas in the Wild at ZooTampa",
+        city: "Tampa",
+        region: "tampa",
+        category: "lights",
+        free: false,
+        lat: 28.0127,
+        lng: -82.4694,
+        address: "1101 W Sligh Ave, Tampa, FL",
+        cost: "Ticketed",
+        desc: "After-dark zoo lights featuring Evergreen Falls, Snow Angel Overlook, snow flurries, festive treats, animal encounters, and a 30-ft musical light tree.",
+        days: {
+          dec22: { note: "Event Night · 4 PM – 10 PM", urgent: false },
+          dec23: { note: "Last night before Christmas break!", urgent: true },
+          dec26: { note: "Reopens Saturday night!", urgent: false }
+        }
+      },
+      {
+        id: "winter-village",
+        name: "Winter Village at Curtis Hixon Park",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "fair",
+        free: true,
+        lat: 27.9498,
+        lng: -82.4609,
+        address: "600 N Ashley Dr, Tampa, FL",
+        cost: "Free entry (Skating paid)",
+        desc: "Open-air ice skating rink on the Tampa Riverwalk, local artisan PODS holiday shops, festive café, and Winter Village Express streetcar.",
+        days: {
+          dec22: { note: "Open · Reserve skating times online", urgent: false },
+          dec23: { note: "Open · Reserve skating times online", urgent: false },
+          dec24: { note: "Open Christmas Eve · Shortened hours", urgent: false },
+          dec25: { note: "Park lights open · Check rink hours", urgent: false },
+          dec26: { note: "Full Saturday hours & shops open", urgent: false }
+        }
+      },
+      {
+        id: "riverwalk-pirate",
+        name: "Tampa Riverwalk & Pirate Water Taxi Lights",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "lights",
+        free: true,
+        lat: 27.9417,
+        lng: -82.4563,
+        address: "333 S Franklin St, Tampa, FL",
+        cost: "Walk Free / Cruise Paid",
+        desc: "Walk the 2.6-mile Riverwalk to see floating musical light barges, or board the 45-min Pirate Water Taxi River of Lights cruise with snow flurries and holiday tunes.",
+        days: {
+          dec22: { note: "River of Lights Cruises + Free Riverwalk", urgent: false },
+          dec23: { note: "River of Lights Cruises + Free Riverwalk", urgent: false },
+          dec24: { note: "Cruises run · Free Riverwalk 24/7", urgent: false },
+          dec25: { note: "Free Riverwalk lights open 24/7 (no taxi)", urgent: false },
+          dec26: { note: "Cruises resume + Free Riverwalk", urgent: false }
+        }
+      },
+      {
+        id: "florida-aquarium",
+        name: "The Florida Aquarium (Christmas Tidings)",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "family",
+        free: false,
+        lat: 27.9438,
+        lng: -82.4449,
+        address: "701 Channelside Dr, Tampa, FL",
+        cost: "Ticketed",
+        desc: "Festive aquarium decor, seasonal kids' crafts, marine habitats, and holiday photo opportunities right in the Channelside district.",
+        days: {
+          dec22: { note: "Open · Christmas Tidings activities", urgent: false },
+          dec23: { note: "Open · Christmas Tidings activities", urgent: false },
+          dec24: { note: "Open Christmas Eve · Check closing time", urgent: false },
+          dec26: { note: "Reopens Saturday", urgent: false }
+        }
+      },
+      {
+        id: "lightning-game",
+        name: "NHL: Tampa Bay Lightning vs. St. Louis Blues",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "show",
+        free: false,
+        lat: 27.9427,
+        lng: -82.4519,
+        address: "Amalie Arena, 401 Channelside Dr, Tampa, FL",
+        cost: "Ticketed",
+        desc: "Only Bolts home game during Christmas week! Electric Thunder Alley atmosphere right by Water Street and the Riverwalk.",
+        days: {
+          dec22: { note: "TUE ONLY · 7:00 PM Puck Drop!", urgent: true }
+        }
+      },
+      {
+        id: "straz-slava",
+        name: "Slava’s Snowshow at The Straz Center",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "show",
+        free: false,
+        lat: 27.9519,
+        lng: -82.4643,
+        address: "1010 N W.C. MacInnes Pl, Tampa, FL",
+        cost: "Ticketed",
+        desc: "Internationally acclaimed, whimsical theatrical snow spectacle making its Tampa premiere—magical visual theater for families and adults alike.",
+        days: {
+          dec23: { note: "Opening Night at Straz Center!", urgent: true },
+          dec24: { note: "Christmas Eve performance", urgent: false },
+          dec26: { note: "Saturday shows (also A Drag Queen Christmas tonight)", urgent: false }
+        }
+      },
+      {
+        id: "tampa-theatre",
+        name: "Tampa Theatre Holiday Classics & Rewind",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "show",
+        free: false,
+        lat: 27.9502,
+        lng: -82.4587,
+        address: "711 N Franklin St, Tampa, FL",
+        cost: "Ticketed",
+        desc: "Historic 1926 movie palace with pre-show Mighty Wurlitzer Theatre Organ sing-alongs before holiday classic screenings.",
+        days: {
+          dec22: { note: "It's a Wonderful Life + Organ Sing-Along", urgent: false },
+          dec23: { note: "Final night of It's a Wonderful Life!", urgent: true },
+          dec26: { note: "REWIND Late-Night Classic: Fargo (10:15 PM)", urgent: false }
+        }
+      },
+      {
+        id: "miracle-strandhill",
+        name: "Miracle at Strandhill Public House",
+        city: "Tampa Heights",
+        region: "tampa",
+        category: "show",
+        free: false,
+        lat: 27.9613,
+        lng: -82.4638,
+        address: "309 W Palm Ave, Tampa, FL",
+        cost: "Drinks / 21+",
+        desc: "The world-famous Christmas cocktail pop-up decked floor-to-ceiling in festive kitsch with specialty drinks served in collectible holiday mugs.",
+        days: {
+          dec22: { note: "Evening Pop-Up Bar · 21+", urgent: false },
+          dec23: { note: "Evening Pop-Up Bar · 21+", urgent: false },
+          dec24: { note: "Check Christmas Eve hours", urgent: false },
+          dec26: { note: "Open Saturday night · 21+", urgent: false }
+        }
+      },
+      {
+        id: "santas-cove",
+        name: "Santa’s Cove Holiday Pop-Up",
+        city: "Downtown Tampa",
+        region: "tampa",
+        category: "show",
+        free: false,
+        lat: 27.9465,
+        lng: -82.4557,
+        address: "210 N Morgan St, Tampa, FL",
+        cost: "Drinks / 21+",
+        desc: "Over-the-top Downtown Tampa holiday bar takeover featuring wall-to-wall lights, holiday music, and a 14-drink seasonal cocktail menu.",
+        days: {
+          dec22: { note: "Night Pop-Up · 21+", urgent: false },
+          dec23: { note: "Night Pop-Up · 21+", urgent: false },
+          dec26: { note: "Open Saturday night · 21+", urgent: false }
+        }
+      },
+
+      // --- BRANDON / DOVER / PLANT CITY / APOLLO BEACH ---
+      {
+        id: "festival-of-lights",
+        name: "Tampa Bay’s Festival of Lights & Santa’s Village",
+        city: "Dover (Near Brandon)",
+        region: "east",
+        category: "fair",
+        free: false,
+        lat: 27.9400,
+        lng: -82.2029,
+        address: "Hillsborough County Fairgrounds, 215 Sydney Washer Rd, Dover, FL",
+        cost: "~$25–$30 / car",
+        desc: "Nearly 2-mile drive-thru light show (1M+ lights), then park for Santa’s Village & Carnival: Ferris wheel, Santa train, new ice-skating rink, treats & Keel Farms wine.",
+        days: {
+          dec22: { note: "Gates 6 PM · Drive-thru + Carnival", urgent: false },
+          dec23: { note: "Gates 6 PM · Drive-thru + Carnival", urgent: false },
+          dec24: { note: "Open Christmas Eve · Gates 6 PM", urgent: false },
+          dec25: { note: "Open Christmas Night · Verify gate times", urgent: false },
+          dec26: { note: "Final weekend (closes Dec 27)!", urgent: true }
+        }
+      },
+      {
+        id: "christmas-lane",
+        name: "Christmas Lane (Strawberry Festival Grounds)",
+        city: "Plant City",
+        region: "east",
+        category: "fair",
+        free: false,
+        lat: 28.0169,
+        lng: -82.1493,
+        address: "2508 W Oak Ave, Plant City, FL",
+        cost: "$10–$12 (Free parking)",
+        desc: "1.5M+ lights, 200+ decorated trees (up to 60 ft tall), outdoor light maze, carnival rides, live entertainment, and Santa & Mrs. Claus.",
+        days: {
+          dec22: { note: "Open 6 PM – 10 PM · Free parking", urgent: false },
+          dec23: { note: "Open 6 PM – 10 PM · Free parking", urgent: false },
+          dec24: { note: "FINAL NIGHT! Open 6 PM – 8 PM", urgent: true }
+        }
+      },
+      {
+        id: "manatee-viewing",
+        name: "TECO Manatee Viewing Center",
+        city: "Apollo Beach (South of Brandon)",
+        region: "east",
+        category: "family",
+        free: true,
+        lat: 27.7927,
+        lng: -82.4012,
+        address: "6990 Dickman Rd, Apollo Beach, FL",
+        cost: "100% Free",
+        desc: "Prime winter season to watch hundreds of wild manatees gather in the warm-water canal, plus a cownose ray touch tank, boardwalk trails & 50-ft tower.",
+        days: {
+          dec22: { note: "FREE · Open 10 AM – 5 PM", urgent: false },
+          dec23: { note: "FREE · Open 10 AM – 5 PM", urgent: false },
+          dec24: { note: "FREE · Early close at 3:00 PM", urgent: true },
+          dec26: { note: "FREE · Open 10 AM – 5 PM", urgent: false }
+        }
+      },
+
+      // --- CLEARWATER / DUNEDIN / LARGO / TARPON SPRINGS ---
+      {
+        id: "largo-central-park",
+        name: "Holiday Lights in Largo Central Park",
+        city: "Largo (Near Clearwater)",
+        region: "clearwater",
+        category: "fair",
+        free: true,
+        lat: 27.9153,
+        lng: -82.7852,
+        address: "101 Central Park Dr, Largo, FL",
+        cost: "Free walk (Rides extra)",
+        desc: "A massive Pinellas tradition: walk free through 2+ million LED lights across 70 acres, plus a classic Ferris wheel and carousel for the kids.",
+        days: {
+          dec22: { note: "FREE Lights · 5 PM – 10 PM + Rides", urgent: false },
+          dec23: { note: "FREE Lights · 5 PM – 10 PM + Rides", urgent: false },
+          dec24: { note: "FREE Lights · 5 PM – 10 PM", urgent: false },
+          dec25: { note: "FREE Lights open Christmas Night!", urgent: false },
+          dec26: { note: "FREE Lights · 5 PM – 10 PM + Rides", urgent: false }
+        }
+      },
+      {
+        id: "fl-botanical-gardens",
+        name: "Holiday Lights in the Gardens",
+        city: "Largo",
+        region: "clearwater",
+        category: "lights",
+        free: false,
+        lat: 27.8831,
+        lng: -82.8086,
+        address: "Florida Botanical Gardens, 12520 Ulmerton Rd, Largo, FL",
+        cost: "Low-cost donation",
+        desc: "Stroll lush tropical garden paths illuminated by over 1 million sparkling holiday lights, laser projections, and nightly live music.",
+        days: {
+          dec22: { note: "Open 5:30 PM – 9:30 PM", urgent: false },
+          dec23: { note: "Open 5:30 PM – 9:30 PM", urgent: false },
+          dec24: { note: "Open 5:30 PM – 9:30 PM", urgent: false },
+          dec25: { note: "Open Christmas Night 5:30 – 9:30 PM", urgent: false },
+          dec26: { note: "Open 5:30 PM – 9:30 PM", urgent: false }
+        }
+      },
+      {
+        id: "clearwater-wonderland",
+        name: "Clearwater Winter Wonderland & Coachman Park",
+        city: "Clearwater",
+        region: "clearwater",
+        category: "fair",
+        free: true,
+        lat: 27.9659,
+        lng: -82.8016,
+        address: "N Fort Harrison Ave & Coachman Park, Clearwater, FL",
+        cost: "Free / Low-cost",
+        desc: "Classic holiday village feel with Santa visits, food, and family activities in downtown Clearwater, alongside Coachman Park waterfront lights.",
+        days: {
+          dec22: { note: "Winter Wonderland Village Open", urgent: false },
+          dec23: { note: "FINAL NIGHT of Winter Wonderland Village!", urgent: true },
+          dec24: { note: "Coachman Park lights stroll (Village closed)", urgent: false },
+          dec25: { note: "Coachman Park waterfront lights open", urgent: false },
+          dec26: { note: "Coachman Park waterfront lights open", urgent: false }
+        }
+      },
+      {
+        id: "clearwater-aquarium",
+        name: "Clearwater Marine Aquarium (Scuba Santa)",
+        city: "Clearwater",
+        region: "clearwater",
+        category: "family",
+        free: false,
+        lat: 27.9768,
+        lng: -82.8195,
+        address: "249 Windward Passage, Clearwater, FL",
+        cost: "Ticketed",
+        desc: "Marine rescue habitats, hands-on Blizzard Bay polar exhibit, underwater Scuba Santa dives (11 AM through Dec 24), and Santa storytime.",
+        days: {
+          dec22: { note: "Scuba Santa 11 AM · Meet Santa 1–4 PM", urgent: false },
+          dec23: { note: "Scuba Santa 11 AM + Blizzard Bay", urgent: false },
+          dec24: { note: "Final Scuba Santa Dive at 11 AM!", urgent: true },
+          dec26: { note: "Reopens Saturday · Blizzard Bay exhibit", urgent: false }
+        }
+      },
+      {
+        id: "pier-60",
+        name: "Sunsets at Pier 60 & Clearwater Beach",
+        city: "Clearwater Beach",
+        region: "clearwater",
+        category: "family",
+        free: true,
+        lat: 27.9776,
+        lng: -82.8300,
+        address: "1 Causeway Blvd, Clearwater Beach, FL",
+        cost: "Free",
+        desc: "Sugar-white beach all day followed by the nightly sunset festival starting ~2 hours before dusk with street performers, artisans, and music.",
+        days: {
+          dec22: { note: "FREE · Sunset festival ~2 hrs before dusk", urgent: false },
+          dec23: { note: "FREE · Sunset festival ~2 hrs before dusk", urgent: false },
+          dec24: { note: "FREE · Christmas Eve beach sunset", urgent: false },
+          dec25: { note: "FREE · Classic Gulf Coast Christmas Day!", urgent: false },
+          dec26: { note: "FREE · Saturday sunset celebration", urgent: false }
+        }
+      },
+      {
+        id: "apres-sea",
+        name: "Après Sea Ski-Lodge Pop-Up (Wyndham Grand)",
+        city: "Clearwater Beach",
+        region: "clearwater",
+        category: "show",
+        free: false,
+        lat: 27.9739,
+        lng: -82.8286,
+        address: "100 Coronado Dr, Clearwater Beach, FL",
+        cost: "Food & Drinks",
+        desc: "Cozy alpine ski-lodge holiday takeover steps from the Gulf with cheese fondue, short rib poutine, and winter cocktails.",
+        days: {
+          dec22: { note: "Alpine Pop-Up · Evening bites & drinks", urgent: false },
+          dec23: { note: "Alpine Pop-Up · Evening bites & drinks", urgent: false },
+          dec24: { note: "Open · Reserve ahead for Eve", urgent: false },
+          dec26: { note: "Open Saturday evening", urgent: false }
+        }
+      },
+      {
+        id: "downtown-dunedin",
+        name: "Downtown Dunedin, Pioneer Park & Sonder Social Club",
+        city: "Dunedin",
+        region: "clearwater",
+        category: "show",
+        free: true,
+        lat: 28.0124,
+        lng: -82.7897,
+        address: "Main St & 966 Douglas Ave, Dunedin, FL",
+        cost: "Stroll Free / Cocktails Paid",
+        desc: "Walkable holiday downtown along the Pinellas Trail (rent bikes!), Dunedin Fine Art Center ornaments, plus 'Santa’s Social Club' cocktail pop-up at Sonder Social Club.",
+        days: {
+          dec22: { note: "Shops + Sonder Social Club holiday bar", urgent: false },
+          dec23: { note: "Shops + Sonder Social Club holiday bar", urgent: false },
+          dec24: { note: "Daytime stroll & Pinellas Trail biking", urgent: false },
+          dec26: { note: "Full Saturday shops, bikes & holiday bars", urgent: false }
+        }
+      },
+      {
+        id: "honeymoon-island",
+        name: "Honeymoon Island State Park & Caladesi Ferry",
+        city: "Dunedin",
+        region: "clearwater",
+        category: "family",
+        free: false,
+        lat: 28.0628,
+        lng: -82.8317,
+        address: "1 Causeway Blvd, Dunedin, FL",
+        cost: "$8 / vehicle",
+        desc: "Uncrowded Gulf beaches, great shelling on North Beach, Osprey Trail with eagles & gopher tortoises, plus the ferry to untouched Caladesi Island.",
+        days: {
+          dec22: { note: "Park 8 AM–Sundown + Caladesi Ferry", urgent: false },
+          dec23: { note: "Park 8 AM–Sundown + Caladesi Ferry", urgent: false },
+          dec24: { note: "Park 8 AM–Sundown + Caladesi Ferry", urgent: false },
+          dec25: { note: "Park OPEN Christmas Day (No ferry Dec 25)", urgent: false },
+          dec26: { note: "Park 8 AM–Sundown + Caladesi Ferry", urgent: false }
+        }
+      },
+      {
+        id: "tarpon-springs",
+        name: "Tarpon Springs Sponge Docks",
+        city: "Tarpon Springs",
+        region: "clearwater",
+        category: "family",
+        free: true,
+        lat: 28.1554,
+        lng: -82.7610,
+        address: "735 Dodecanese Blvd, Tarpon Springs, FL",
+        cost: "Free to explore",
+        desc: "Historic Greek waterfront village with working sponge-diving boats, authentic tavernas, baklava bakeries, and souvenir shops.",
+        days: {
+          dec22: { note: "Great daytime food & boat-watching trip", urgent: false },
+          dec23: { note: "Great daytime food & boat-watching trip", urgent: false },
+          dec24: { note: "Morning pastries & shops before Eve", urgent: false },
+          dec26: { note: "Lively Saturday waterfront & Greek dining", urgent: false }
+        }
+      },
+
+      // --- ST. PETERSBURG ---
+      {
+        id: "enchant-stpete",
+        name: "Enchant Christmas at Tropicana Field",
+        city: "St. Petersburg",
+        region: "stpete",
+        category: "fair",
+        free: false,
+        lat: 27.7682,
+        lng: -82.6534,
+        address: "1 Tropicana Dr, St. Petersburg, FL",
+        cost: "Ticketed",
+        desc: "Back at the Trop for 2026! World's largest indoor Christmas light maze (Night of the Nutcrackers), ice-skating trail, new indoor Ferris wheel, artisan market & Santa.",
+        days: {
+          dec22: { note: "Open · Book timed entry tickets", urgent: false },
+          dec23: { note: "Open · Book timed entry tickets", urgent: false },
+          dec24: { note: "Check Christmas Eve schedule", urgent: false },
+          dec26: { note: "FINAL WEEKEND (closes Dec 27)!", urgent: true }
+        }
+      },
+      {
+        id: "stpete-pier",
+        name: "St. Pete Pier & North Straub Park Lights",
+        city: "St. Petersburg",
+        region: "stpete",
+        category: "lights",
+        free: true,
+        lat: 27.7731,
+        lng: -82.6258,
+        address: "600 2nd Ave NE, St. Petersburg, FL",
+        cost: "Free",
+        desc: "Expansive waterfront light displays along downtown St. Pete parks plus the iconic St. Pete Pier with playgrounds, bay views, and holiday decor.",
+        days: {
+          dec22: { note: "FREE · Open daily & lit nightly", urgent: false },
+          dec23: { note: "FREE · Open daily & lit nightly", urgent: false },
+          dec24: { note: "FREE · Open Christmas Eve", urgent: false },
+          dec25: { note: "FREE · Open Christmas Day & Night!", urgent: false },
+          dec26: { note: "FREE · Open Saturday day & night", urgent: false }
+        }
+      },
+      {
+        id: "williams-park",
+        name: "Winter Wonder at Williams Park",
+        city: "St. Petersburg",
+        region: "stpete",
+        category: "fair",
+        free: false,
+        lat: 27.7734,
+        lng: -82.6377,
+        address: "350 2nd Ave N, St. Petersburg, FL",
+        cost: "Skating Paid",
+        desc: "Downtown St. Pete’s open-air holiday skating rink and seasonal winter market atmosphere steps from Central Ave.",
+        days: {
+          dec22: { note: "Open-air skating & market", urgent: false },
+          dec23: { note: "Open-air skating & market", urgent: false },
+          dec24: { note: "Check Christmas Eve hours", urgent: false },
+          dec26: { note: "Open Saturday", urgent: false }
+        }
+      },
+      {
+        id: "miracle-mezzo",
+        name: "Miracle at Bar Mezzo",
+        city: "St. Petersburg (EDGE District)",
+        region: "stpete",
+        category: "show",
+        free: false,
+        lat: 27.7709,
+        lng: -82.6494,
+        address: "1049 Central Ave, St. Petersburg, FL",
+        cost: "Drinks / 21+",
+        desc: "St. Pete's premier wall-to-wall kitschy Christmas cocktail bar serving Christmapolitans & Snowball Old-Fashioneds in collectible mugs (opens 5 PM).",
+        days: {
+          dec22: { note: "Opens 5 PM – Midnight · 21+", urgent: false },
+          dec23: { note: "Opens 5 PM – Midnight · 21+", urgent: false },
+          dec24: { note: "Check Christmas Eve hours (Closed Dec 25)", urgent: false },
+          dec26: { note: "Saturday Night · 5 PM – 1:30 AM · 21+", urgent: false }
+        }
+      },
+      {
+        id: "oakdale-house",
+        name: "Oakdale Christmas House Display",
+        city: "St. Petersburg",
+        region: "stpete",
+        category: "lights",
+        free: true,
+        lat: 27.7433,
+        lng: -82.6345,
+        address: "2719 Oakdale St S, St. Petersburg, FL",
+        cost: "Free",
+        desc: "Legendary St. Pete neighborhood Christmas light landmark with hundreds of thousands of lights, animated displays, and model trains.",
+        days: {
+          dec22: { note: "FREE · Lit nightly after dusk", urgent: false },
+          dec23: { note: "FREE · Lit nightly after dusk", urgent: false },
+          dec24: { note: "FREE · Lit Christmas Eve", urgent: false },
+          dec25: { note: "FREE · Lit Christmas Night!", urgent: false },
+          dec26: { note: "FREE · Lit nightly after dusk", urgent: false }
+        }
+      },
+
+      // --- VENICE BEACH / SARASOTA / BRADENTON ---
+      {
+        id: "venice-caspersen",
+        name: "Caspersen Beach & Venice Beach Shark-Tooth Hunt",
+        city: "Venice Beach",
+        region: "venice",
+        category: "family",
+        free: true,
+        lat: 27.0473,
+        lng: -82.4373,
+        address: "4100 Harbor Dr, Venice, FL",
+        cost: "Free",
+        desc: "Shark Tooth Capital of the World! Bring a sand sifter to hunt fossilized shark teeth along Caspersen Beach's rugged shelly shoreline and Venice Fishing Pier.",
+        days: {
+          dec22: { note: "FREE · Ideal mid-70s beachcombing", urgent: false },
+          dec23: { note: "FREE · Ideal mid-70s beachcombing", urgent: false },
+          dec24: { note: "FREE · Relaxed Christmas Eve beach day", urgent: false },
+          dec25: { note: "FREE · Open Christmas Day!", urgent: false },
+          dec26: { note: "FREE · Arrive early for Saturday parking", urgent: false }
+        }
+      },
+      {
+        id: "downtown-venice",
+        name: "Downtown Venice & Historic Venice Ave Lights",
+        city: "Venice",
+        region: "venice",
+        category: "lights",
+        free: true,
+        lat: 27.0998,
+        lng: -82.4543,
+        address: "Venice Ave & Centennial Park, Venice, FL",
+        cost: "Free to stroll",
+        desc: "Charming tree-lined avenues wrapped in twinkling holiday lights, festive storefront windows, outdoor cafés, and Centennial Park displays.",
+        days: {
+          dec22: { note: "FREE · Shops + evening lights", urgent: false },
+          dec23: { note: "FREE · Shops + evening lights", urgent: false },
+          dec24: { note: "FREE · Festive Christmas Eve stroll", urgent: false },
+          dec25: { note: "FREE · Ambient lights open Christmas Night", urgent: false },
+          dec26: { note: "FREE · Saturday dining & evening lights", urgent: false }
+        }
+      },
+      {
+        id: "wellen-park",
+        name: "Downtown Wellen Park (Wellen Wonderland)",
+        city: "Venice",
+        region: "venice",
+        category: "lights",
+        free: true,
+        lat: 27.0497,
+        lng: -82.3211,
+        address: "19745 Wellen Park Blvd, Venice, FL",
+        cost: "Free",
+        desc: "Grand Lake illuminated after dark with seasonal displays, lakeside dining around Solis Hall, bike rentals, and family lawn space.",
+        days: {
+          dec22: { note: "FREE · Grand Lake lights after dark", urgent: false },
+          dec23: { note: "FREE · Grand Lake lights after dark", urgent: false },
+          dec24: { note: "FREE · Evening lakeside lights", urgent: false },
+          dec25: { note: "FREE · Lights stay on Christmas Night", urgent: false },
+          dec26: { note: "FREE · Weekend dining & live music", urgent: false }
+        }
+      },
+      {
+        id: "mission-valley",
+        name: "Mission Valley Blvd Synchronized Light Show",
+        city: "Nokomis / Venice",
+        region: "venice",
+        category: "lights",
+        free: true,
+        lat: 27.1475,
+        lng: -82.4295,
+        address: "Mission Valley Blvd, Nokomis, FL",
+        cost: "Free Drive-By",
+        desc: "Beloved local neighborhood light show synchronized to holiday music—an easy, free evening add-on near Venice Beach.",
+        days: {
+          dec22: { note: "FREE · Nightly 6 PM – 10 PM", urgent: false },
+          dec23: { note: "FREE · Nightly 6 PM – 10 PM", urgent: false },
+          dec24: { note: "FREE · Christmas Eve 6 PM – 10 PM", urgent: false },
+          dec25: { note: "FREE · Open Christmas Night 6–10 PM", urgent: false },
+          dec26: { note: "FREE · Nightly 6 PM – 10 PM", urgent: false }
+        }
+      },
+      {
+        id: "selby-gardens",
+        name: "Lights in Bloom at Marie Selby Botanical Gardens",
+        city: "Sarasota",
+        region: "venice",
+        category: "lights",
+        free: false,
+        lat: 27.3278,
+        lng: -82.5403,
+        address: "1534 Mound St, Sarasota, FL",
+        cost: "Ticketed (Reserve ahead)",
+        desc: "Over 2 million lights transforming Sarasota's bayfront tropical gardens into one of Florida's highest-rated holiday light walks.",
+        days: {
+          dec22: { note: "Open · Book tickets in advance", urgent: false },
+          dec23: { note: "Open · Closed Dec 24–25!", urgent: true },
+          dec26: { note: "Reopens Saturday night!", urgent: false }
+        }
+      },
+      {
+        id: "utc-sarasota",
+        name: "Holidays at UTC & Nik Wallenda’s Wonderland Circus",
+        city: "Sarasota / Bradenton",
+        region: "venice",
+        category: "fair",
+        free: true,
+        lat: 27.3844,
+        lng: -82.4529,
+        address: "140 University Town Center Dr, Sarasota, FL",
+        cost: "Lights Free / Circus & Rink Paid",
+        desc: "Nightly synchronized light shows (6:30–9:30 PM), The Rink at UTC outdoor ice skating, horse-drawn carriage rides, and Nik Wallenda's 1,250-seat holiday circus.",
+        days: {
+          dec22: { note: "Light shows 6:30–9:30 PM + Circus & Rink", urgent: false },
+          dec23: { note: "Light shows 6:30–9:30 PM + Circus & Rink", urgent: false },
+          dec24: { note: "Light displays lit (Check rink/circus Eve hrs)", urgent: false },
+          dec25: { note: "Outdoor lights viewable Christmas Night", urgent: false },
+          dec26: { note: "Full Saturday lights, skating & circus", urgent: false }
+        }
+      },
+      {
+        id: "ringling-museum",
+        name: "The Ringling Museum, Ca' d'Zan & Circus Museum",
+        city: "Sarasota",
+        region: "venice",
+        category: "family",
+        free: false,
+        lat: 27.3812,
+        lng: -82.5597,
+        address: "5401 Bay Shore Rd, Sarasota, FL",
+        cost: "Ticketed (Grounds Free)",
+        desc: "Stunning bayfront estate featuring the 30-room Ca' d'Zan mansion, world-class Art Museum, giant miniature Circus Museum, and banyan gardens.",
+        days: {
+          dec22: { note: "Open daytime · Great pair with Selby at dusk", urgent: false },
+          dec23: { note: "Open daytime · Great pair with Selby at dusk", urgent: false },
+          dec24: { note: "Open Christmas Eve (Verify early close)", urgent: false },
+          dec26: { note: "Reopens Saturday", urgent: false }
+        }
+      },
+
+      // --- SURROUNDING GEMS (DADE CITY / WESLEY CHAPEL / LAKELAND) ---
+      {
+        id: "snowcat-wunderglow",
+        name: "Snowcat Ridge Alpine Park & Wunder Glow Trail",
+        city: "Dade City (~45 min N of Tampa)",
+        region: "north",
+        category: "fair",
+        free: false,
+        lat: 28.2915,
+        lng: -82.2028,
+        address: "27839 St Joe Rd, Dade City, FL",
+        cost: "Ticketed",
+        desc: "Real-snow 60-ft tubing hill, Arctic Igloo snow play & skating by day, plus NEW for 2026: Wunder Glow—a 50-acre, mile-long illuminated forest trail at night.",
+        days: {
+          dec22: { note: "Daytime Snow Tubing + Evening Wunder Glow", urgent: false },
+          dec23: { note: "Daytime Snow Tubing + Evening Wunder Glow", urgent: false },
+          dec24: { note: "Check holiday calendar & pre-book slots", urgent: false },
+          dec26: { note: "Peak Saturday · Book tickets early", urgent: false }
+        }
+      },
+      {
+        id: "church-st-christmas",
+        name: "Church Street Christmas (Historic Luminaries)",
+        city: "Dade City",
+        region: "north",
+        category: "lights",
+        free: true,
+        lat: 28.3636,
+        lng: -82.1892,
+        address: "Church Ave, Dade City, FL",
+        cost: "Free",
+        desc: "Historic residential avenue closed to cars with glowing luminary sidewalks, brilliantly decorated historic homes, and live choirs & carolers.",
+        days: {
+          dec22: { note: "FINAL NIGHT (TUE ONLY) · 7 PM – 9 PM!", urgent: true }
+        }
+      },
+      {
+        id: "wiregrass-lights",
+        name: "Symphony in Lights & Florida Snow (Wiregrass)",
+        city: "Wesley Chapel",
+        region: "north",
+        category: "lights",
+        free: true,
+        lat: 28.1879,
+        lng: -82.3489,
+        address: "The Shops at Wiregrass, 28211 Paseo Dr, Wesley Chapel, FL",
+        cost: "Free",
+        desc: "Choreographed Christmas tree light show set to music with magical 'snowfall' in center court every hour on the hour (6, 7, 8 & 9 PM).",
+        days: {
+          dec22: { note: "FREE · Shows on the hour 6–9 PM", urgent: false },
+          dec23: { note: "FREE · Shows on the hour 6–9 PM", urgent: false },
+          dec24: { note: "FREE · Shows on the hour 6–9 PM", urgent: false },
+          dec25: { note: "FREE · Nightly tree light shows 6–9 PM", urgent: false },
+          dec26: { note: "FREE · Shows on the hour 6–9 PM", urgent: false }
+        }
+      },
+      {
+        id: "bonnet-springs",
+        name: "Light Up BSP at Bonnet Springs Park",
+        city: "Lakeland (~40 min E of Tampa)",
+        region: "north",
+        category: "lights",
+        free: true,
+        lat: 28.0460,
+        lng: -81.9675,
+        address: "400 Bonnet Springs Blvd, Lakeland, FL",
+        cost: "Free",
+        desc: "Award-winning walkable park transformed with immersive holiday light displays, live seasonal performances, and festive treats.",
+        days: {
+          dec22: { note: "FREE · Nightly lights & music", urgent: false },
+          dec23: { note: "FREE · Nightly lights & music", urgent: false },
+          dec24: { note: "FREE · Open Christmas Eve (Closed Dec 25)", urgent: false },
+          dec26: { note: "FREE · Reopens Saturday night!", urgent: false }
+        }
+      }
+    ];
+
+    // =========================================================================
+    // 3. CATEGORY METADATA & REGION BOUNDS
+    // =========================================================================
+    const CAT_META = {
+      lights: { label: "Night & Lights", color: "#6d4aff", badgeClass: "cat-lights" },
+      fair:   { label: "Fair / Market",  color: "#d97706", badgeClass: "cat-fair"   },
+      family: { label: "Family Day",     color: "#0f8a5f", badgeClass: "cat-family" },
+      show:   { label: "Show / Bar",     color: "#d93855", badgeClass: "cat-show"   }
+    };
+
+    const REGION_VIEWS = {
+      all:        { center: [27.72, -82.46], zoom: 9 },
+      tampa:      { center: [27.97, -82.45], zoom: 12 },
+      east:       { center: [27.93, -82.25], zoom: 10 },
+      clearwater: { center: [27.98, -82.80], zoom: 11 },
+      stpete:     { center: [27.765, -82.64], zoom: 13 },
+      venice:     { center: [27.22, -82.44], zoom: 10 },
+      north:      { center: [28.22, -82.18], zoom: 10 }
+    };
+
+    // State
+    let activeCategory = "all";
+    let activeRegion = "all";
+    const mapInstances = {}; // dayId -> { map, markersLayer, markerByEventId }
+
+    // =========================================================================
+    // 4. BUILD PAGE STRUCTURE & INITIALIZE ALL 5 MAPS
+    // =========================================================================
+    document.getElementById("stat-total-events").textContent = EVENTS.length;
+
+    function createPinIcon(color, num) {
+      return L.divIcon({
+        className: "",
+        html: `<div class="custom-pin" style="background:${color}"><span>${num}</span></div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 28],
+        popupAnchor: [0, -28]
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function getFilteredEventsForDay(dayId) {
+      return EVENTS.filter((ev) => {
+        if (!ev.days[dayId]) return false;
+        if (activeRegion !== "all" && ev.region !== activeRegion) return false;
+        if (activeCategory === "free") return ev.free === true;
+        if (activeCategory !== "all" && ev.category !== activeCategory) return false;
+        return true;
+      });
+    }
+
+    function buildShell() {
+      const jumpsEl = document.getElementById("day-jumps");
+      const container = document.getElementById("days-container");
+
+      DAYS.forEach((day, idx) => {
+        // Jump pill
+        const a = document.createElement("a");
+        a.href = `#${day.id}`;
+        a.className = `day-jump${idx === 0 ? " active" : ""}`;
+        a.dataset.dayId = day.id;
+        a.innerHTML = `${escapeHtml(day.shortLabel)} <span class="count" id="jump-count-${day.id}">0</span>`;
+        jumpsEl.appendChild(a);
+
+        // Day Section
+        const section = document.createElement("section");
+        section.className = "day-section";
+        section.id = day.id;
+
+        const highlightsHtml = day.highlights
+          .map((h) => `<span class="hl-pill">${escapeHtml(h)}</span>`)
+          .join("");
+
+        section.innerHTML = `
+          <div class="day-header">
+            <div class="day-title-wrap">
+              <div class="date-box ${day.boxClass}">
+                <span class="mon">${day.month}</span>
+                <span class="daynum">${day.dayNum}</span>
+              </div>
+              <div class="day-heading">
+                <h2>
+                  ${escapeHtml(day.fullTitle)}
+                  <span class="day-tag ${day.tagClass}">${escapeHtml(day.tag)}</span>
+                </h2>
+                <p class="day-subtitle">${escapeHtml(day.subtitle)}</p>
+                <div class="day-highlights">${highlightsHtml}</div>
+              </div>
+            </div>
+            <div class="map-controls">
+              <button class="zoom-btn" data-fit="${day.id}" type="button">Fit All Pins</button>
+              <button class="zoom-btn" data-focus="${day.id}" data-zone="tampa" type="button">Tampa</button>
+              <button class="zoom-btn" data-focus="${day.id}" data-zone="clearwater" type="button">Clearwater / Dunedin</button>
+              <button class="zoom-btn" data-focus="${day.id}" data-zone="stpete" type="button">St. Pete</button>
+              <button class="zoom-btn" data-focus="${day.id}" data-zone="venice" type="button">Venice / Sarasota</button>
+            </div>
+          </div>
+
+          <div class="day-body">
+            <div class="map-wrap">
+              <div class="day-map" id="map-${day.id}"></div>
+              <div class="map-count-badge" id="map-badge-${day.id}">0 events on map</div>
+              <div class="map-hint">Scroll page freely · Use + / − to zoom map · Click pins for info</div>
+            </div>
+            <div class="events-panel">
+              <div class="events-panel-header">
+                <span>Events on ${escapeHtml(day.shortLabel)}</span>
+                <span id="list-count-${day.id}">0 shown</span>
+              </div>
+              <div class="events-list" id="list-${day.id}"></div>
+            </div>
+          </div>
+        `;
+
+        container.appendChild(section);
+
+        // Initialize dedicated Leaflet map for this day
+        const map = L.map(`map-${day.id}`, {
+          center: REGION_VIEWS.all.center,
+          zoom: REGION_VIEWS.all.zoom,
+          scrollWheelZoom: false, // Prevents scroll-trapping while scrolling down the page!
+          zoomControl: true
+        });
+
+        L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+          attribution: "Tiles &copy; Esri &mdash; OpenStreetMap contributors",
+          maxZoom: 19
+        }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+        mapInstances[day.id] = { map, markersLayer, markerByEventId: {} };
+      });
+    }
+
+    function fitDayMap(dayId) {
+      const inst = mapInstances[dayId];
+      if (!inst) return;
+      const markers = Object.values(inst.markerByEventId);
+      if (markers.length === 0) {
+        inst.map.setView(REGION_VIEWS.all.center, REGION_VIEWS.all.zoom);
+        return;
+      }
+      if (markers.length === 1) {
+        inst.map.setView(markers[0].getLatLng(), 13);
+        return;
+      }
+      const group = L.featureGroup(markers);
+      inst.map.fitBounds(group.getBounds().pad(0.14), { maxZoom: 13 });
+    }
+
+    function highlightCard(dayId, eventId, scrollIntoList = false) {
+      const listEl = document.getElementById(`list-${dayId}`);
+      if (!listEl) return;
+      listEl.querySelectorAll(".event-card").forEach((c) => {
+        const isMatch = c.dataset.eventId === eventId;
+        c.classList.toggle("active", isMatch);
+        if (isMatch && scrollIntoList) {
+          c.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    }
+
+    function renderAllDays(shouldFit = true) {
+      DAYS.forEach((day) => {
+        const dayEvents = getFilteredEventsForDay(day.id);
+        const inst = mapInstances[day.id];
+        inst.markersLayer.clearLayers();
+        inst.markerByEventId = {};
+
+        // Update counts
+        const countStr = `${dayEvents.length}`;
+        document.getElementById(`jump-count-${day.id}`).textContent = countStr;
+        document.getElementById(`map-badge-${day.id}`).textContent =
+          `${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"} on map`;
+        document.getElementById(`list-count-${day.id}`).textContent = `${dayEvents.length} shown`;
+
+        const listEl = document.getElementById(`list-${day.id}`);
+        listEl.innerHTML = "";
+
+        if (dayEvents.length === 0) {
+          listEl.innerHTML = `<div class="empty-state">No events match this filter on ${escapeHtml(day.shortLabel)}. Try switching back to <strong>All Events</strong> or <strong>All Areas</strong>.</div>`;
+          if (shouldFit) fitDayMap(day.id);
+          return;
+        }
+
+        dayEvents.forEach((ev, index) => {
+          const num = index + 1;
+          const cat = CAT_META[ev.category];
+          const dayInfo = ev.days[day.id];
+          const gmapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ev.name + " " + ev.address)}`;
+
+          // Marker
+          const marker = L.marker([ev.lat, ev.lng], {
+            icon: createPinIcon(cat.color, num)
+          });
+
+          marker.bindPopup(`
+            <div class="popup-title">${num}. ${escapeHtml(ev.name)}</div>
+            <div class="popup-city">📍 ${escapeHtml(ev.city)} · ${escapeHtml(ev.cost)}</div>
+            <div class="popup-note">🗓️ ${escapeHtml(day.shortLabel)}: ${escapeHtml(dayInfo.note)}</div>
+            <p class="popup-desc">${escapeHtml(ev.desc)}</p>
+            <a class="popup-link" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer">Open in Google Maps ↗</a>
+          `);
+
+          marker.on("click", () => {
+            highlightCard(day.id, ev.id, true);
+          });
+
+          marker.addTo(inst.markersLayer);
+          inst.markerByEventId[ev.id] = marker;
+
+          // Event Card
+          const card = document.createElement("article");
+          card.className = "event-card";
+          card.dataset.eventId = ev.id;
+
+          const noteClass = dayInfo.urgent ? "urgent" : (ev.free ? "free" : "");
+          card.innerHTML = `
+            <div class="event-top">
+              <div class="event-name-wrap">
+                <span class="pin-num" style="background:${cat.color}">${num}</span>
+                <h3 class="event-name">${escapeHtml(ev.name)}</h3>
+              </div>
+              <span class="cat-badge ${cat.badgeClass}">${cat.label}</span>
+            </div>
+            <div class="event-meta">
+              <span>📍 ${escapeHtml(ev.city)}</span>
+              <span>🎟️ ${escapeHtml(ev.cost)}</span>
+            </div>
+            <p class="event-desc">${escapeHtml(ev.desc)}</p>
+            <div class="event-footer">
+              <span class="date-note ${noteClass}">${escapeHtml(dayInfo.note)}</span>
+              <a class="gmaps-link" href="${gmapsUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Directions ↗</a>
+            </div>
+          `;
+
+          card.addEventListener("click", () => {
+            highlightCard(day.id, ev.id, false);
+            inst.map.flyTo([ev.lat, ev.lng], 13, { duration: 0.65 });
+            marker.openPopup();
+          });
+
+          listEl.appendChild(card);
+        });
+
+        if (shouldFit) {
+          fitDayMap(day.id);
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. WIRE UP FILTERS, ZOOM SHORTCUTS, SCROLLSPY & SHARE BUTTON
+    // =========================================================================
+    buildShell();
+    renderAllDays(true);
+
+    // Category filter buttons
+    document.getElementById("cat-filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".chip");
+      if (!btn) return;
+      document.querySelectorAll("#cat-filters .chip").forEach((c) => c.classList.remove("selected"));
+      btn.classList.add("selected");
+      activeCategory = btn.dataset.cat;
+      renderAllDays(true);
+    });
+
+    // Region select
+    document.getElementById("region-select").addEventListener("change", (e) => {
+      activeRegion = e.target.value;
+      renderAllDays(true);
+    });
+
+    // Map toolbar quick-zoom buttons
+    document.getElementById("days-container").addEventListener("click", (e) => {
+      const fitBtn = e.target.closest("[data-fit]");
+      if (fitBtn) {
+        fitDayMap(fitBtn.dataset.fit);
+        return;
+      }
+      const focusBtn = e.target.closest("[data-focus]");
+      if (focusBtn) {
+        const dayId = focusBtn.dataset.focus;
+        const zone = focusBtn.dataset.zone;
+        const view = REGION_VIEWS[zone];
+        if (view && mapInstances[dayId]) {
+          mapInstances[dayId].map.flyTo(view.center, view.zoom, { duration: 0.6 });
+        }
+      }
+    });
+
+    // Active jump pill on scroll
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = entry.target.id;
+            document.querySelectorAll(".day-jump").forEach((a) => {
+              a.classList.toggle("active", a.dataset.dayId === id);
+            });
+          }
+        });
+      },
+      { rootMargin: "-25% 0px -60% 0px", threshold: 0.05 }
+    );
+
+    DAYS.forEach((d) => {
+      const el = document.getElementById(d.id);
+      if (el) observer.observe(el);
+    });
+
+    // Share link button
+    document.getElementById("share-btn").addEventListener("click", async () => {
+      const url = window.location.href;
+      const toast = document.getElementById("toast");
+      try {
+        if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) {
+          await navigator.share({
+            title: "Tampa Bay to Venice Holiday Guide (Dec 22–26, 2026)",
+            url
+          });
+          return;
+        }
+        await navigator.clipboard.writeText(url);
+        toast.textContent = "Share link copied to clipboard!";
+      } catch {
+        toast.textContent = "Copy the URL from your browser address bar to share!";
+      }
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 2600);
+    });
+  </script>
+</body>
+</html>
